@@ -557,7 +557,7 @@ async function confirmOwnerDelete() {
           class="text-lg font-black sm:text-xl flex items-center gap-1 tracking-wider"
           :class="isDarkMode ? 'text-[#ff9000]' : 'text-[#1e3a8a]'"
         >
-          ◈ 校園失物AI尋物通
+          ◈ 校園AI尋物通
         </router-link>
 
         <div class="flex items-center gap-2 sm:gap-3">
