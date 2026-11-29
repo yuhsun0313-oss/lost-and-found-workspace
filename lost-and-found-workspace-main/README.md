@@ -37,7 +37,7 @@
 - **刊登者權限與管理後台**
   - **刊登者自主管理**：刊登者可對自己「刊登中」的物品進行編輯（名稱、分類、地點、聯絡 Gmail、時間、類型、照片）或自行刪除；首頁亦提供「🔄 重新整理」按鈕即時同步清單。
   - **管理後台（`/admin`）**：僅限資料庫 `identity = '管理員'` 帳號進入；強制將 `needs_manual_review` 案件置頂，顯示「人工辨識」標籤、剩餘審核倒數時間、雙圖並排比對與「審核通過／審核失敗」按鈕；與前台共享「淺色白藍／深色黑橘」雙主題切換按鈕。
-  - **已結案物品 3 個月自動清除**：結案（`completed`）物品自結案日起算保留 **3 個月**（`completed_delete_deadline`），到期後由後端自動讀取清理或 Artisan 排程自動刪除。
+  - **已結案物品 90 天自動清除**：結案（`completed`）物品自結案日起算保留 **90 天**（`completed_delete_deadline`），到期後由後端自動讀取清理或 Artisan 排程自動刪除。
 
 ---
 
@@ -143,7 +143,7 @@ php artisan migrate
 ```bash
 php artisan serve
 ```
-*(若需在本機測試自動清理逾期人工審核與 3 個月到期已結案物品，可另開終端機執行 `php artisan claims:expire-overdue` 或 `php artisan schedule:work`。)*
+*(若需在本機測試自動清理逾期人工審核與 90 天到期已結案物品，可另開終端機執行 `php artisan claims:expire-overdue` 或 `php artisan schedule:work`。)*
 
 ---
 

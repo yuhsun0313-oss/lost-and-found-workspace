@@ -12,7 +12,7 @@ Artisan::command('inspire', function () {
 Artisan::command('claims:expire-overdue', function () {
     $expiredReviews = ItemController::expireOverdueManualReviews();
     $purgedCompleted = ItemController::purgeExpiredCompletedItems();
-    $this->info("已自動重置 {$expiredReviews} 筆逾期人工審核，並清除 {$purgedCompleted} 筆超過 3 個月之已結案失物。");
-})->purpose('自動重置逾期人工審核並清除保留滿 3 個月的已結案失物');
+    $this->info("已自動重置 {$expiredReviews} 筆逾期人工審核，並清除 {$purgedCompleted} 筆超過 90 天之已結案失物。");
+})->purpose('自動重置逾期人工審核並清除保留滿 90 天的已結案失物');
 
 Schedule::command('claims:expire-overdue')->hourly();

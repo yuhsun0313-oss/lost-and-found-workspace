@@ -66,7 +66,7 @@ class ItemController extends Controller
     }
 
     /**
-     * 自動清除已結案（completed）且超過 3 個月保留期限的物品資料
+     * 自動清除已結案（completed）且超過 90 天保留期限的物品資料
      */
     public static function purgeExpiredCompletedItems(): int
     {
@@ -75,20 +75,20 @@ class ItemController extends Controller
         }
 
         $now = Carbon::now();
-        $threeMonthsAgo = $now->copy()->subMonths(3);
+        $ninetyDaysAgo = $now->copy()->subDays(90);
 
         $query = Item::where('review_status', 'completed')
-            ->where(function ($q) use ($now, $threeMonthsAgo) {
+            ->where(function ($q) use ($now, $ninetyDaysAgo) {
                 if (Schema::hasColumn('items', 'completed_delete_deadline')) {
                     $q->where(function ($inner) use ($now) {
                         $inner->whereNotNull('completed_delete_deadline')
                               ->where('completed_delete_deadline', '<', $now);
-                    })->orWhere(function ($inner) use ($threeMonthsAgo) {
+                    })->orWhere(function ($inner) use ($ninetyDaysAgo) {
                         $inner->whereNull('completed_delete_deadline')
-                              ->where('updated_at', '<', $threeMonthsAgo);
+                              ->where('updated_at', '<', $ninetyDaysAgo);
                     });
                 } else {
-                    $q->where('updated_at', '<', $threeMonthsAgo);
+                    $q->where('updated_at', '<', $ninetyDaysAgo);
                 }
             });
 
@@ -322,7 +322,7 @@ class ItemController extends Controller
      * 5. 失物認領／尋獲驗證：
      * - 每個帳號對單一物品最多上傳驗證 3 次
      * - 累計達 3 次自動轉人工審核，不寄送 Email
-     * - 驗證成功標記 completed 並設定 3 個月後自動刪除期限，依收件人邏輯寄出通知信
+     * - 驗證成功標記 completed 並設定 90 天後自動刪除期限，依收件人邏輯寄出通知信
      */
     public function verifyClaim(Request $request, $id)
     {
@@ -484,7 +484,7 @@ class ItemController extends Controller
             $item->review_status = 'completed';
             $item->manual_review_deadline = null;
             $item->completed_at = $now;
-            $item->completed_delete_deadline = $now->copy()->addMonths(3);
+            $item->completed_delete_deadline = $now->copy()->addDays(90);
             $item->save();
 
             if (Schema::hasTable('item_claim_attempts')) {
@@ -588,7 +588,7 @@ class ItemController extends Controller
     }
 
     /**
-     * 6. 管理員後台：取得所有失物（強制置頂 needs_manual_review 並自動處理逾期與 3 個月到期已結案資料）
+     * 6. 管理員後台：取得所有失物（強制置頂 needs_manual_review 並自動處理逾期與 90 天到期已結案資料）
      */
     public function adminIndex()
     {
@@ -621,7 +621,7 @@ class ItemController extends Controller
     }
 
     /**
-     * 7. 管理員人工審核通過：標記已結案（保留 3 個月後自動刪除）並依情境寄信
+     * 7. 管理員人工審核通過：標記已結案（保留 90 天後自動刪除）並依情境寄信
      */
     public function adminApprove($id)
     {
@@ -640,7 +640,7 @@ class ItemController extends Controller
         $item->review_status = 'completed';
         $item->manual_review_deadline = null;
         $item->completed_at = $now;
-        $item->completed_delete_deadline = $now->copy()->addMonths(3);
+        $item->completed_delete_deadline = $now->copy()->addDays(90);
         $item->save();
 
         if (Schema::hasTable('item_claim_attempts')) {
@@ -670,7 +670,7 @@ class ItemController extends Controller
         $anyMailSent = collect($mailResults)->contains(fn($r) => $r['sent'] === true);
         $mailErrors = collect($mailResults)->pluck('error')->filter()->values()->all();
 
-        $msg = '已通過人工審核並完成結案（資料將保留 3 個月後自動刪除）';
+        $msg = '已通過人工審核並完成結案（資料將保留 90 天後自動刪除）';
         if ($anyMailSent && empty($mailErrors)) {
             $msg .= '，已寄出通知信！';
         } elseif (!empty($mailErrors)) {
