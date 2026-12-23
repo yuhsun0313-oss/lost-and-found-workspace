@@ -120,6 +120,9 @@ async function handleClaimEscalated() {
 }
 
 const category = ref('全部')
+const listKeyword = ref('')
+const typeFilter = ref('all') // 'all' | 'found' | 'lost'
+const statusFilter = ref('all') // 'all' | 'pending' | 'needs_manual_review'
 const showForm = ref(false)
 const showAuthModal = ref(false)
 const authMode = ref('login')
@@ -427,13 +430,37 @@ const formType = ref('found')
 const formImage = ref('')
 
 const filteredItems = computed(() => {
+  const kw = listKeyword.value.trim().toLowerCase()
+
   return items.value.filter((item) => {
-    return category.value === '全部' || item.category === category.value
+    const matchesCategory = category.value === '全部' || item.category === category.value
+    const matchesType = typeFilter.value === 'all' || item.type === typeFilter.value
+    const itemStatus = item.review_status || 'pending'
+    const matchesStatus = statusFilter.value === 'all' || itemStatus === statusFilter.value
+    const matchesKeyword =
+      kw === '' ||
+      `${item.title || ''} ${item.category || ''} ${item.location || ''} ${item.description || ''}`
+        .toLowerCase()
+        .includes(kw)
+
+    return matchesCategory && matchesType && matchesStatus && matchesKeyword
   })
 })
 
 const currentPage = ref(1)
 const itemsPerPage = ref(12)
+
+watch([category, listKeyword, typeFilter, statusFilter], () => {
+  currentPage.value = 1
+})
+
+function resetListFilters() {
+  category.value = '全部'
+  listKeyword.value = ''
+  typeFilter.value = 'all'
+  statusFilter.value = 'all'
+  currentPage.value = 1
+}
 
 const totalPages = computed(() => Math.ceil(filteredItems.value.length / itemsPerPage.value))
 
@@ -786,6 +813,54 @@ async function confirmOwnerDelete() {
               @click="refreshItems"
             >
               {{ isRefreshingItems ? '更新中...' : '🔄 重新整理' }}
+            </button>
+          </div>
+        </div>
+
+        <!-- 列表關鍵字與類型／狀態快速篩選列 -->
+        <div
+          class="mb-6 flex flex-col gap-3 rounded-2xl p-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:p-4 transition-colors duration-300"
+          :class="isDarkMode ? 'bg-[#121212] border border-[#222222]' : 'bg-white border border-gray-200 shadow-sm'"
+        >
+          <input
+            v-model="listKeyword"
+            type="text"
+            placeholder="篩選列表關鍵字（品名、地點、分類）..."
+            class="min-w-0 flex-1 rounded-xl px-3.5 py-2 text-xs sm:text-sm outline-none transition-colors duration-300"
+            :class="isDarkMode ? 'bg-[#000000] text-[#ffffff] placeholder-[#555555]' : 'bg-gray-100 text-[#0f172a] placeholder-gray-400 border border-gray-200'"
+          />
+
+          <div class="flex flex-wrap items-center gap-2">
+            <select
+              v-model="typeFilter"
+              aria-label="依失物類型篩選"
+              class="rounded-xl px-3 py-2 text-xs font-bold outline-none sm:text-sm transition-colors duration-300"
+              :class="isDarkMode ? 'bg-[#000000] text-[#ffffff] border border-[#2a2a2a]' : 'bg-gray-100 text-[#0f172a] border border-gray-200'"
+            >
+              <option value="all">全部類型</option>
+              <option value="found">已拾獲（招領）</option>
+              <option value="lost">正在尋找（遺失）</option>
+            </select>
+
+            <select
+              v-model="statusFilter"
+              aria-label="依認領狀態篩選"
+              class="rounded-xl px-3 py-2 text-xs font-bold outline-none sm:text-sm transition-colors duration-300"
+              :class="isDarkMode ? 'bg-[#000000] text-[#ffffff] border border-[#2a2a2a]' : 'bg-gray-100 text-[#0f172a] border border-gray-200'"
+            >
+              <option value="all">全部狀態</option>
+              <option value="pending">待認領</option>
+              <option value="needs_manual_review">人工辨識中</option>
+            </select>
+
+            <button
+              v-if="category !== '全部' || listKeyword !== '' || typeFilter !== 'all' || statusFilter !== 'all'"
+              type="button"
+              class="rounded-xl px-3 py-2 text-xs font-bold transition cursor-pointer"
+              :class="isDarkMode ? 'bg-[#222222] text-[#aaaaaa] hover:text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'"
+              @click="resetListFilters"
+            >
+              重置篩選
             </button>
           </div>
         </div>

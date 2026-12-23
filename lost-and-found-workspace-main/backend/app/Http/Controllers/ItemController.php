@@ -139,12 +139,43 @@ class ItemController extends Controller
             self::expireOverdueManualReviews();
             self::purgeExpiredCompletedItems();
 
-            $items = Item::where(function ($q) {
+            $query = Item::where(function ($q) {
                 $q->whereNull('review_status')
                   ->orWhere('review_status', '!=', 'completed');
-            })
-            ->latest('id')
-            ->get();
+            });
+
+            $type = trim((string) $request->query('type', ''));
+            if (in_array($type, ['lost', 'found'], true)) {
+                $query->where('type', $type);
+            }
+
+            $status = trim((string) $request->query('status', ''));
+            if ($status === 'pending') {
+                $query->where(function ($q) {
+                    $q->where('review_status', 'pending')
+                      ->orWhereNull('review_status');
+                });
+            } elseif ($status === 'needs_manual_review') {
+                $query->where('review_status', 'needs_manual_review');
+            }
+
+            $category = trim((string) $request->query('category', ''));
+            if ($category !== '' && $category !== '全部') {
+                $query->where('category', $category);
+            }
+
+            $keyword = trim((string) $request->query('keyword', ''));
+            if ($keyword !== '') {
+                $likePattern = '%' . mb_strtolower($keyword) . '%';
+                $query->where(function ($q) use ($likePattern) {
+                    $q->whereRaw("LOWER(COALESCE(title, '')) LIKE ?", [$likePattern])
+                      ->orWhereRaw("LOWER(COALESCE(category, '')) LIKE ?", [$likePattern])
+                      ->orWhereRaw("LOWER(COALESCE(location, '')) LIKE ?", [$likePattern])
+                      ->orWhereRaw("LOWER(COALESCE(description, '')) LIKE ?", [$likePattern]);
+                });
+            }
+
+            $items = $query->latest('id')->get();
 
             $user = $request->user('sanctum');
             if ($user && Schema::hasTable('item_claim_attempts')) {
